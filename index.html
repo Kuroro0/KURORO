@@ -1,17 +1,6 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kuroro">
-<meta name="theme-color" content="#0f0a0c">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:0}body{margin:0}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Kuroro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
@@ -249,8 +238,6 @@ table.log button{border:0;background:none;color:var(--muted);cursor:pointer;font
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-</head>
-<body>
 <main class="wrap" id="app"></main>
 <nav class="tabbar" aria-label="Sections">
   <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
@@ -382,9 +369,11 @@ function dayItems(d){
     items.push({t:mt.s[0], lab:mt.s[0].replace(":","h"), x:R[mp.day.snack].name, sub:(mt.s[1][0]||[])[1]||"Collation", code:mp.day.snack});
     items.push({t:mt.d[0], lab:mt.d[0].replace(":","h"), x:R[mp.day.dinner].name, sub:[(mt.d[1][0]||[])[1], mp.day.dessert?"dessert : "+mp.day.dessert:""].filter(Boolean).join(" · "), code:mp.day.dinner});
   } else if (mp.kind==="trans"){
-    const t = mp.t, mt = MT[wd];
-    items.push(t.l ? {t:"12:00", lab:"12h", x:R[t.l[0]].name, sub:t.l[1]||"Repas 1", code:t.l[0]} : {t:"12:00", lab:"12h", x:t.lt||"Repas 1 comme d'habitude", sub:"", cc:"var(--muted)"});
-    items.push(t.d ? {t:mt.d[0], lab:mt.d[0].replace(":","h"), x:R[t.d[0]].name, sub:t.d[1]||"Dîner", code:t.d[0]} : {t:mt.d[0], lab:mt.d[0].replace(":","h"), x:t.dt||"Dîner", sub:"", cc:"var(--muted)"});
+    const t = mp.t, mt = MT[wd], lt = (mt.l&&mt.l[0])||"12:00";
+    if (wd===0 && t.notes && t.notes.some(n=>/batch/i.test(n))) items.push({t:"11:00", lab:"11h", x:"Batch cooking", sub:"Voir les notes du jour dans Repas", cc:"var(--c-batch)", go:"#repas"});
+    items.push(t.l && R[t.l[0]] ? {t:lt, lab:lt.replace(":","h"), x:R[t.l[0]].name, sub:t.l[1]||"Repas 1", code:t.l[0]} : {t:lt, lab:lt.replace(":","h"), x:t.lt||"Repas 1 comme d'habitude", sub:"", cc:"var(--muted)"});
+    if (t.s && R[t.s[0]]) items.push({t:mt.s[0], lab:mt.s[0].replace(":","h"), x:R[t.s[0]].name, sub:t.s[1]||(mt.s[1][0]||[])[1]||"Collation", code:t.s[0]});
+    items.push(t.d && R[t.d[0]] ? {t:mt.d[0], lab:mt.d[0].replace(":","h"), x:R[t.d[0]].name, sub:[t.d[1]||"Dîner", t.dessert?"dessert : "+t.dessert:""].filter(Boolean).join(" · "), code:t.d[0]} : {t:mt.d[0], lab:mt.d[0].replace(":","h"), x:t.dt||"Dîner", sub:"", cc:"var(--muted)"});
   }
   items.sort((a,b) => a.t.localeCompare(b.t));
   return items;
@@ -416,7 +405,7 @@ function viewAccueil(){
   const now = new Date(), hm = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   const next = items.find(i => i.t >= hm);
   const ph = phaseOf(d), mp = mealPlan(d);
-  const mealChip = mp.kind==="cycle" ? `Repas · semaine ${mp.w}` : mp.kind==="trans" ? "Repas · avec ton stock" : P.voyage.label;
+  const mealChip = mp.kind==="cycle" ? `Repas · semaine ${mp.w}` : mp.kind==="trans" ? (P.stockLabel ? "Repas · "+P.stockLabel : "Repas · avec ton stock") : P.voyage.label;
   const late = S.tasks.filter(t => !t.done && t.due && t.due < k), due = S.tasks.filter(t => !t.done && t.due===k);
   const hdoneN = S.habits.filter(h=>habitDone(k,h.id)).length;
   const lastK = Object.keys(S.weights).sort().pop();
@@ -607,10 +596,14 @@ function repasJour(){
     items.push({sort:mt.d[0], html:row(mt.d[0], mealCard(p.day.dinner.startsWith("P")?"Repas plaisir":"Dîner", p.day.dinner, p.day.dessert?"Dessert : "+p.day.dessert:"", mt.d[1]))});
     items.push({sort:CLOSE[di], html:row(CLOSE[di], `<div class="note" style="padding-top:12px">Fin de la fenêtre : eau, café ou thé sans sucre ensuite.</div>`)});
   } else if (p.kind==="trans"){
-    phase = "Avant le voyage · avec ton stock"; total = `<b>≈ 1 750</b><span>kcal · 2 repas</span>`;
-    const t = p.t, mt = MT[di];
-    items.push({sort:"12:00", html:row("12:00", t.l ? mealCard("Repas 1", t.l[0], t.l[1], []) : mealCard("Repas 1", null, t.lt||"Comme d'habitude"))});
-    items.push({sort:mt.d[0], html:row(mt.d[0], t.d ? mealCard("Dîner", t.d[0], t.d[1], mt.d[1]) : mealCard("Dîner", null, t.dt||""))});
+    const t = p.t, mt = MT[di], lt = (mt.l&&mt.l[0])||"12:00", ok = x => x && R[x[0]];
+    phase = P.stockLabel || "Avec ton stock";
+    total = t.kcal ? `<b class="num">≈ ${t.kcal.toLocaleString("fr-FR")}</b><span>kcal · ${t.prot} g prot.</span>` : `<b>≈ 1 750</b><span>kcal · 2 repas</span>`;
+    if (t.notes && t.notes.length) items.push({sort:"00:00", html:`<div class="panel" style="border-left:4px solid var(--c-batch)"><h3>À faire aujourd'hui</h3><ul class="rules">${t.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`});
+    items.push({sort:lt, html:row(lt, ok(t.l) ? mealCard(di===0?"Midi du dimanche":"Repas 1", t.l[0], t.l[1], mt.l[1]) : mealCard("Repas 1", null, t.lt||"Comme d'habitude"))});
+    if (ok(t.s)) items.push({sort:mt.s[0], html:row(mt.s[0], mealCard("Collation", t.s[0], t.s[1], mt.s[1]))});
+    items.push({sort:mt.d[0], html:row(mt.d[0], ok(t.d) ? mealCard(t.d[0].startsWith("SP")||t.d[0].startsWith("P")?"Repas plaisir":"Dîner", t.d[0], [t.d[1], t.dessert?"Dessert : "+t.dessert:""].filter(Boolean).join(" · "), mt.d[1]) : mealCard("Dîner", null, t.dt||""))});
+    if (CLOSE[di]) items.push({sort:CLOSE[di], html:row(CLOSE[di], `<div class="note" style="padding-top:12px">Fin de la fenêtre : eau, café ou thé sans sucre ensuite.</div>`)});
   } else {
     phase = P.voyage.label; total = `<b>Libre</b><span>pas de comptage</span>`;
     items.push({sort:"12:00", html:`<div class="panel"><h3>${esc(P.voyage.label)}</h3><ul class="rules"><li>Des protéines à chaque repas.</li><li>Pain, pâtisseries et thé sucré avec modération.</li><li>Marche beaucoup.</li></ul></div>`});
@@ -651,9 +644,28 @@ function repasCourses(){
     <div class="shop">${W.shop.map(([ray,items])=>`<div class="ray"><h3>${esc(ray)}</h3>${items.map(([k,nm,q])=>`<label class="chk ${done[k]?"done":""}"><input type="checkbox" id="c-${ssel}-${k}" data-shopk="${k}" ${done[k]?"checked":""}><span class="nm">${esc(nm)}</span><span class="q num">${esc(q)}</span></label>`).join("")}</div>`).join("")}</div>
     <div class="panel"><h3>Placard : vérifie ton stock</h3><p style="margin:0;font-size:14px">${esc(W.placard.join(", "))}, sel, poivre.</p><p class="note" style="margin:8px 0 0">Budget estimé : ${W.price[0]}-${W.price[1]} € en discount (indicatif).</p></div>`;
 }
+function stockDays(){ const k = iso(today()); return Object.keys(TR).filter(d => d >= k && TR[d] && TR[d].kcal!=null).sort(); }
+function repasStock(){
+  const st = P.stock, ds = stockDays(), done = S.courses.stock || {};
+  const line = (tm, x, sub) => x && R[x[0]] ? `<button class="wl" data-r="${x[0]}"><span class="tm">${tm}</span><span class="nm">${codeChip(x[0])}${esc(R[x[0]].name)}${sub?`<em>${esc(sub)}</em>`:""}</span></button>` : "";
+  const days = ds.map(k => { const t = TR[k], d = fromIso(k);
+    return `<div class="wd ${k===iso(today())?"cur":""}"><b>${JOURS[d.getDay()]} ${d.getDate()}</b>${line("Midi",t.l,t.l&&t.l[1])}${line("Coll.",t.s,"")}${t.d?line("Soir",t.d,t.dessert?"dessert : "+t.dessert:""):`<div class="wl" style="cursor:default"><span class="tm">Soir</span><span class="nm">${esc(t.dt||"")}</span></div>`}${(t.notes||[]).map(n=>`<div class="note" style="font-size:12px">• ${esc(n)}</div>`).join("")}<div class="kc num">≈ ${t.kcal.toLocaleString("fr-FR")} kcal · ${t.prot} g</div></div>`; }).join("");
+  let inv = "";
+  if (st){
+    const all = st.items.flatMap(r=>r[1]), n = all.filter(i=>done[i[0]]).length;
+    inv = `<div class="secttl">${esc(st.title||"Ton stock")}</div><p class="note" style="margin:0 0 8px">${esc(st.text||"")}</p>
+      <div style="margin-bottom:10px"><b class="num">${n} / ${all.length} terminés</b><div class="prog"><i style="width:${all.length?n/all.length*100:0}%"></i></div></div>
+      <div class="shop">${st.items.map(([ray,items])=>`<div class="ray"><h3>${esc(ray)}</h3>${items.map(([k,nm,q,use])=>`<label class="chk ${done[k]?"done":""}"><input type="checkbox" id="st-${k}" data-stockk="${k}" ${done[k]?"checked":""}><span class="nm">${esc(nm)}${use?`<span class="note" style="display:block;font-size:12px">${esc(use)}</span>`:""}</span><span class="q num">${esc(q||"")}</span></label>`).join("")}</div>`).join("")}</div>
+      ${st.reserve&&st.reserve.length?`<div class="panel"><h3>Réserve après le plan</h3><ul class="rules">${st.reserve.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}`;
+  }
+  return `<h2 style="font-family:var(--f-display);text-transform:uppercase;font-size:24px;margin-bottom:8px">${esc(P.stockLabel||"Plan stock")}${st&&st.until?` · jusqu'au ${fmtShort(fromIso(st.until))}`:""}</h2>
+    ${ds.length?`<div class="week">${days}</div>`:`<p class="note">Aucun jour de plan stock à venir.</p>`}${inv}`;
+}
 function viewRepas(){
-  const tabs = [["jour","Jour"],["semaine","Semaine"],["recettes","Recettes"],["courses","Courses"]];
-  const body = {jour:repasJour, semaine:repasSemaine, recettes:repasRecettes, courses:repasCourses}[repasTab]();
+  const hasStock = !!(stockDays().length || (P.stock && P.stock.until && P.stock.until >= iso(today())));
+  if (repasTab==="stock" && !hasStock) repasTab = "jour";
+  const tabs = [["jour","Jour"],["semaine","Semaine"],...(hasStock?[["stock","Stock"]]:[]),["recettes","Recettes"],["courses","Courses"]];
+  const body = {jour:repasJour, semaine:repasSemaine, stock:repasStock, recettes:repasRecettes, courses:repasCourses}[repasTab]();
   return `<div class="pagehead"><h1>Repas</h1><p>${esc(P.repasSousTitre||"")}</p></div>
     <div class="seg" role="group" aria-label="Vue">${tabs.map(([k,l])=>`<button data-rt="${k}" aria-pressed="${repasTab===k}">${l}</button>`).join("")}</div>${body}`;
 }
@@ -721,6 +733,7 @@ function backupText(){ return JSON.stringify({app:"kuroro", exported:new Date().
 async function doExport(mode){
   const txt = backupText(), name = `kuroro-sauvegarde-${iso(today())}.json`;
   if (mode==="claude" || mode==="copy"){ try { await navigator.clipboard.writeText(txt); toast("Copié : colle-le dans ta conversation avec Claude"); } catch(e){ const ta = document.getElementById("imp-text"); ta.value = txt; ta.focus(); ta.select(); toast("Sélectionne le texte et copie-le"); } return; }
+  try { if (window.claude && claude.use){ const dl = await claude.use("downloads"); if (dl){ await dl.save({filename:name, data:txt}); toast("Sauvegarde prête"); return; } } } catch(e){}
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt],{type:"application/json"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 1000); toast("Sauvegarde téléchargée"); }
   catch(e){ toast("Téléchargement impossible ici : utilise « Copier le texte »"); }
 }
@@ -749,10 +762,15 @@ function applyPatch(p){
       case "setWeight": if (o.date && o.kg!=null){ S.weights[o.date] = +o.kg; n++; } break;
       case "delWeight": if (o.date){ delete S.weights[o.date]; n++; } break;
       case "setWaist": if (o.date && o.cm!=null){ S.waist[o.date] = +o.cm; n++; } break;
+      case "setHabit": { const h = S.habits.find(x => x.id===o.h || x.n.toLowerCase()===String(o.h).toLowerCase()); if (h && o.date){ S.hdone[o.date] = S.hdone[o.date] || {}; if (o.done===false) delete S.hdone[o.date][h.id]; else S.hdone[o.date][h.id] = 1; n++; } break; }
+      case "addRecipes": if (S.prog && Array.isArray(o.recipes)){ const L = S.prog.repas.recipes; o.recipes.forEach(r => { if (!r || !r.code || !CAT[r.cat]) return; const i = L.findIndex(x=>x.code===r.code); if (i>=0) L[i] = r; else L.push(r); n++; }); } break;
+      case "setMealDays": if (S.prog && o.days){ S.prog.transition = S.prog.transition || {}; Object.keys(o.days).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)){ S.prog.transition[k] = o.days[k]; n++; } }); if (o.label) S.prog.stockLabel = o.label; if (o.from && o.to) S.prog.stockPeriod = [o.from, o.to]; } break;
+      case "clearMealDays": if (S.prog && S.prog.transition){ Object.keys(S.prog.transition).forEach(k => { if ((!o.from || k >= o.from) && (!o.to || k <= o.to)){ delete S.prog.transition[k]; n++; } }); } break;
+      case "setStock": if (S.prog){ S.prog.stock = {title:o.title, text:o.text, until:o.until, items:o.items||[], reserve:o.reserve||[]}; S.courses.stock = {}; n++; } break;
       case "setLog": if (o.date && o.sess && o.ex && Array.isArray(o.r)){ const k = logKey(o.date,o.sess); S.logs[k] = S.logs[k] || {}; S.logs[k][o.ex] = {r:o.r.map(String), v:o.v||0}; n++; } break;
     } } catch(e){}
   });
-  save(); toast(`${n} modification${n>1?"s":""} appliquée${n>1?"s":""}`); location.hash = "accueil"; render();
+  save(); initProg(); toast(`${n} modification${n>1?"s":""} appliquée${n>1?"s":""}`); location.hash = "accueil"; render();
 }
 
 /* ============ FICHE RECETTE ============ */
@@ -793,7 +811,7 @@ function initProg(){
   if (P.categories) TCATS = P.categories;
 }
 function calPrefixSport(){ return `<tr><td>${fmtShort(S_START)}</td><td>Démarrage</td></tr><tr><td>${fmtShort(S_VOY0)}</td><td>${esc(P.voyage.label)}</td></tr>`; }
-function calPrefixRepas(){ return `<tr><td>${fmtShort(TRANS0)}-${fmtShort(add(VOY0,-1))}</td><td>Avec ton stock</td></tr><tr><td>${fmtShort(VOY0)}-${fmtShort(VOY1)}</td><td>${esc(P.voyage.label)}</td></tr>`; }
+function calPrefixRepas(){ const sp = P.stockPeriod ? `<tr class="${iso(today())>=P.stockPeriod[0]&&iso(today())<=P.stockPeriod[1]?"now":""}"><td>${fmtShort(fromIso(P.stockPeriod[0]))}-${fmtShort(fromIso(P.stockPeriod[1]))}</td><td><b>${esc(P.stockLabel||"Plan stock")}</b> · remplace le cycle</td></tr>` : ""; return `<tr><td>${fmtShort(TRANS0)}-${fmtShort(add(VOY0,-1))}</td><td>Avec ton stock</td></tr><tr><td>${fmtShort(VOY0)}-${fmtShort(VOY1)}</td><td>${esc(P.voyage.label)}</td></tr>${sp}`; }
 function loadProgramme(o){
   S.prog = o.programme;
   if (Array.isArray(o.taches) && !S.tasks.length) S.tasks = o.taches.map(x => ({id:uid(), t:x.t, due:x.due||null, cat:x.cat||"Perso", done:false}));
@@ -874,6 +892,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.task){ const x = S.tasks.find(k=>k.id===t.dataset.task); if (x){ x.done = t.checked; x.doneAt = t.checked ? iso(today()) : null; save(); setTimeout(render, 250); } return; }
   if (t.dataset.shopk){ const k = "s"+ssel; S.courses[k] = S.courses[k] || {}; if (t.checked) S.courses[k][t.dataset.shopk] = 1; else delete S.courses[k][t.dataset.shopk]; save(); render(); return; }
+  if (t.dataset.stockk){ S.courses.stock = S.courses.stock || {}; if (t.checked) S.courses.stock[t.dataset.stockk] = 1; else delete S.courses.stock[t.dataset.stockk]; save(); render(); return; }
   if (t.dataset.variant){ S.choice[t.dataset.variant] = +t.value; save(); render(); return; }
   if ((t.id==="imp-file" || t.id==="prog-file") && t.files && t.files[0]){ const r = new FileReader(); r.onload = () => doImport(String(r.result)); r.readAsText(t.files[0]); return; }
 });
@@ -891,6 +910,4 @@ render();
 })();
 </script>
 
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
-</body>
-</html>
+</body></html>
